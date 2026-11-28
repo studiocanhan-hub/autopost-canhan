@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="vi" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PostDakenh Cá Nhân - Quản lý & Lên lịch Xuất bản Đa kênh</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.7);
+        }
+        .phone-mockup {
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35), 0 0 0 8px #1e293b;
+        }
+        .dark .phone-mockup {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 0 8px #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Dialog -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-3">
+                <div class="p-2.5 bg-amber-100 dark:bg-amber-900/40 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-base font-bold text-slate-900 dark:text-white">Xác nhận thao tác</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+            <div class="flex justify-end gap-2.5">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Hủy bỏ</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application Shell -->
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-0 transition-transform duration-200 ease-in-out flex flex-col">
+            <!-- Logo Header -->
+            <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-base tracking-tight text-slate-900 dark:text-white block leading-none">PostDakenh</span>
+                        <span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Cá Nhân • Solo Creator</span>
+                    </div>
+                </div>
+                <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Primary CTA Button -->
+            <div class="p-4 shrink-0">
+                <button onclick="openComposer()" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 text-sm transition-all">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Soạn bài đăng mới</span>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
+                <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Tổng quan & Hàng đợi</span>
+                </button>
+                <button onclick="switchTab('composer')" data-nav="composer" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+                    <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                    <span>Trình soạn thảo Đa kênh</span>
+                </button>
+                <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Lịch xuất bản</span>
+                </button>
+                <button onclick="switchTab('library')" data-nav="library" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+                    <i data-lucide="hash" class="w-4 h-4"></i>
+                    <span>Thư viện Hashtag & CTA</span>
+                </button>
+                <button onclick="switchTab('channels')" data-nav="channels" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+                    <i data-lucide="webhook" class="w-4 h-4"></i>
+                    <span>Webhook & Tự động hóa</span>
+                </button>
+            </nav>
+
+            <!-- Real-time Scheduler Status Widget -->
+            <div class="p-4 m-3 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 shrink-0">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        Bộ hẹn giờ trực tiếp
+                    </span>
+                    <span id="live-clock" class="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-400">--:--:--</span>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">Tự động kích hoạt Webhook khi chạm mốc hẹn giờ.</p>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <!-- Top Header -->
+            <header class="h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-8 flex items-center justify-between shrink-0 z-30">
+                <div class="flex items-center gap-3">
+                    <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h1 id="page-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Tổng quan & Hàng đợi</h1>
+                        <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Quản lý tập trung toàn bộ nội dung đa kênh dành riêng cho bạn</p>
+                    </div>
+                </div>
+
+                <!-- Header Actions: JSON Backup / Restore & Theme -->
+                <div class="flex items-center gap-2">
+                    <button onclick="exportBackupJSON()" title="Xuất file sao lưu JSON" class="px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 text-xs font-medium">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Xuất JSON</span>
+                    </button>
+                    <label title="Nhập dữ liệu từ file JSON" class="cursor-pointer px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 text-xs font-medium">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Nhập JSON</span>
+                        <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+                    </label>
+                    <button id="theme-toggle" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition" title="Chuyển chế độ Sáng/Tối">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Content Canvas -->
+            <main class="flex-1 overflow-y-auto p-4 lg:p-8">
+                <div class="max-w-7xl mx-auto">
+
+                    <!-- ==================== 1. DASHBOARD & QUEUE VIEW ==================== -->
+                    <section id="view-dashboard" class="space-y-6">
+                        <!-- KPI Cards -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Chờ đăng</span>
+                                    <div class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">
+                                        <i data-lucide="clock" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div class="flex items-baseline gap-2">
+                                    <span id="stat-scheduled" class="text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+                                    <span class="text-xs text-indigo-600 dark:text-indigo-400 font-medium">đã lên lịch</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Đã đăng</span>
+                                    <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div class="flex items-baseline gap-2">
+                                    <span id="stat-published" class="text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+                                    <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">hoàn tất</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bản nháp</span>
+                                    <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400">
+                                        <i data-lucide="file-edit" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div class="flex items-baseline gap-2">
+                                    <span id="stat-drafts" class="text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+                                    <span class="text-xs text-slate-500 font-medium">ý tưởng lưu</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kênh kết nối</span>
+                                    <div class="p-2 rounded-xl bg-violet-50 dark:bg-violet-950/70 text-violet-600 dark:text-violet-400">
+                                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <div class="flex items-baseline gap-2">
+                                    <span id="stat-channels" class="text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+                                    <span class="text-xs text-violet-600 dark:text-violet-400 font-medium">đang bật</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Filter Controls & Search -->
+                        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <!-- Status Filter Tabs -->
+                                <div class="flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                                    <button onclick="setQueueStatusFilter('all')" data-status-filter="all" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">Tất cả</button>
+                                    <button onclick="setQueueStatusFilter('scheduled')" data-status-filter="scheduled" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">Chờ đăng</button>
+                                    <button onclick="setQueueStatusFilter('draft')" data-status-filter="draft" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">Bản nháp</button>
+                                    <button onclick="setQueueStatusFilter('published')" data-status-filter="published" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">Đã đăng</button>
+                                    <button onclick="setQueueStatusFilter('failed')" data-status-filter="failed" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">Lỗi Webhook</button>
+                                </div>
+
+                                <!-- Keyword Search -->
+                                <div class="relative w-full md:w-72">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="queue-search" oninput="renderQueue()" placeholder="Tìm theo từ khóa, hashtag..." class="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                            </div>
+
+                            <!-- Channel Filter Pills -->
+                            <div id="channel-filter-bar" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+                        </div>
+
+                        <!-- Posts Queue List -->
+                        <div id="posts-queue-list" class="space-y-3"></div>
+                    </section>
+
+                    <!-- ==================== 2. MULTI-CHANNEL COMPOSER & AI VIEW ==================== -->
+                    <section id="view-composer" class="hidden">
+                        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                            <!-- Left Column: Editor & Platform Customization (7 cols) -->
+                            <div class="xl:col-span-7 space-y-5">
+                                <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+                                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+                                        <div>
+                                            <h2 id="composer-heading" class="text-base font-bold text-slate-900 dark:text-white">Soạn bài đăng đa kênh</h2>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400">Chọn nhiều nền tảng, tối ưu bằng AI Gemini và xem trước trực tiếp</p>
+                                        </div>
+                                        <button type="button" onclick="resetComposer()" class="text-xs font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1 transition">
+                                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Làm mới
+                                        </button>
+                                    </div>
+
+                                    <!-- Step 1: Target Channels Selection -->
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2.5">
+                                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Chọn kênh xuất bản cùng lúc</label>
+                                            <button type="button" onclick="selectAllActiveChannels()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Chọn tất cả kênh bật</button>
+                                        </div>
+                                        <div id="composer-channel-selector" class="flex flex-wrap gap-2"></div>
+                                    </div>
+
+                                    <!-- Step 2: Master Content & AI Gemini -->
+                                    <div class="space-y-2.5">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Nội dung chính (Master Caption)</label>
+                                            <div class="flex items-center gap-2">
+                                                <!-- Quick Insert Library Snippet -->
+                                                <div class="relative">
+                                                    <button type="button" onclick="toggleSnippetPopover()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 transition">
+                                                        <i data-lucide="hash" class="w-3.5 h-3.5 text-indigo-500"></i> Chèn Hashtag / CTA
+                                                    </button>
+                                                    <div id="snippet-popover" class="hidden absolute right-0 mt-1.5 w-64 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-20 p-2 space-y-1 max-h-60 overflow-y-auto"></div>
+                                                </div>
+
+                                                <!-- Gemini AI Assistant Button -->
+                                                <button type="button" id="ai-optimize-btn" onclick="optimizeWithGeminiAI()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:opacity-95 text-white shadow-sm flex items-center gap-1.5 transition">
+                                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                                    <span>AI Gemini: Hook, Caption & SEO</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <textarea id="post-master-content" rows="5" oninput="handleMasterContentChange()" placeholder="Nhập ý tưởng thô, chủ đề video hoặc nội dung gốc tại đây... Bấm nút 'AI Gemini: Hook, Caption & SEO' để tự động tạo câu mở đầu giữ chân người xem, caption cuốn hút và tiêu đề SEO riêng cho từng nền tảng!" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"></textarea>
+                                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                            <span>Gợi ý: Bật tùy chỉnh riêng bên dưới để đặt tiêu đề SEO riêng cho Pinterest hoặc caption ngắn cho TikTok/Reels.</span>
+                                            <span id="char-counter">0 ký tự</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 3: Per-Platform Custom SEO Title & Caption -->
+                                    <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                                        <div class="bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 flex items-center justify-between">
+                                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                                <i data-lucide="sliders" class="w-3.5 h-3.5 text-indigo-500"></i>
+                                                Tùy chỉnh tiêu đề SEO & nội dung riêng từng nền tảng
+                                            </span>
+                                            <label class="inline-flex items-center cursor-pointer gap-2">
+                                                <input type="checkbox" id="enable-custom-per-channel" onchange="toggleCustomChannelEditor()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Bật tùy chỉnh riêng</span>
+                                            </label>
+                                        </div>
+                                        <div id="custom-channel-editor-body" class="hidden p-4 space-y-4 bg-white dark:bg-slate-900">
+                                            <div id="custom-channel-tabs" class="flex gap-1.5 overflow-x-auto pb-1 border-b border-slate-100 dark:border-slate-800"></div>
+                                            <div id="custom-channel-fields" class="space-y-3"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 4: Media Upload, Sample Media & Aspect Ratio -->
+                                    <div class="space-y-3">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">3. Hình ảnh / Video & Tỷ lệ khung hình</label>
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" onclick="setMediaRatio('9:16')" data-ratio="9:16" class="ratio-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">9:16 (Reels/TikTok/Shorts)</button>
+                                                <button type="button" onclick="setMediaRatio('2:3')" data-ratio="2:3" class="ratio-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">2:3 (Pinterest)</button>
+                                                <button type="button" onclick="setMediaRatio('1:1')" data-ratio="1:1" class="ratio-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">1:1 (Vuông)</button>
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <!-- Upload File -->
+                                            <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 rounded-xl cursor-pointer bg-slate-50/50 dark:bg-slate-800/30 transition group">
+                                                <i data-lucide="image-plus" class="w-6 h-6 text-slate-400 group-hover:text-indigo-500 mb-1.5"></i>
+                                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Tải lên Ảnh / Video từ máy</span>
+                                                <span class="text-[11px] text-slate-400 mt-0.5">JPG, PNG, MP4, MOV</span>
+                                                <input type="file" id="media-file-input" accept="image/*,video/*" class="hidden" onchange="handleMediaFileUpload(event)">
+                                            </label>
+
+                                            <!-- Media URL or Sample Selector -->
+                                            <div class="flex flex-col justify-between p-3.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-800/30 space-y-2">
+                                                <div class="flex items-center justify-between">
+                                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">URL Media công khai</label>
+                                                    <button type="button" onclick="applySampleMedia()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                                                        <i data-lucide="wand-2" class="w-3 h-3"></i> Dùng ảnh mẫu
+                                                    </button>
+                                                </div>
+                                                <input type="url" id="media-url-input" oninput="handleMediaUrlChange()" placeholder="https://example.com/reels-video.mp4" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                                <span class="text-[10px] text-slate-400">Dùng URL công khai để Webhook Make/n8n tự động tải media.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 5: Schedule DateTime & Action Buttons -->
+                                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Ngày & Giờ hẹn đăng</label>
+                                                <input type="datetime-local" id="post-schedule-time" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Link đích / CTA URL (Pinterest, Bio...)</label>
+                                                <input type="url" id="post-destination-url" oninput="updateLivePreview()" placeholder="https://websitecuaban.vn/bai-viet" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                                            <button type="button" onclick="saveComposerPost('draft')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+                                                <i data-lucide="save" class="w-4 h-4"></i> Lưu nháp
+                                            </button>
+                                            <button type="button" onclick="saveComposerPost('scheduled')" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5">
+                                                <i data-lucide="calendar-check" class="w-4 h-4"></i> Lên lịch xuất bản
+                                            </button>
+                                            <button type="button" onclick="saveComposerPost('publish_now')" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+                                                <i data-lucide="zap" class="w-4 h-4"></i> Đăng ngay lập tức
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Column: Live Mobile Preview (5 cols) -->
+                            <div class="xl:col-span-5 sticky top-4 space-y-4">
+                                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                                    <div class="flex items-center justify-between mb-4 gap-2">
+                                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                            <i data-lucide="smartphone" class="w-4 h-4 text-indigo-500"></i>
+                                            Live Mobile Preview
+                                        </span>
+                                        <div id="preview-platform-tabs" class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg overflow-x-auto"></div>
+                                    </div>
+
+                                    <!-- Phone Frame Mockup -->
+                                    <div class="mx-auto w-[305px] sm:w-[325px] rounded-[2.2rem] bg-slate-950 text-white overflow-hidden phone-mockup transition-all">
+                                        <!-- Mobile Notch & Status Bar -->
+                                        <div class="h-7 px-5 flex items-center justify-between text-[10px] font-semibold bg-black/60">
+                                            <span>9:41</span>
+                                            <div class="w-16 h-3.5 bg-black rounded-full"></div>
+                                            <div class="flex items-center gap-1">
+                                                <i data-lucide="wifi" class="w-3 h-3"></i>
+                                                <i data-lucide="battery" class="w-3 h-3"></i>
+                                            </div>
+                                        </div>
+
+                                        <!-- Dynamic Platform Screen -->
+                                        <div id="live-preview-screen" class="min-h-[490px] flex flex-col justify-between bg-slate-900 relative"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ==================== 3. CONTENT CALENDAR VIEW ==================== -->
+                    <section id="view-calendar" class="hidden space-y-5">
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                                <div class="flex items-center gap-3">
+                                    <h2 id="calendar-month-label" class="text-lg font-bold text-slate-900 dark:text-white">Tháng 11, 2026</h2>
+                                    <div class="flex items-center gap-1">
+                                        <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                        </button>
+                                        <button onclick="resetCalendarToday()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">Hôm nay</button>
+                                        <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-3 text-xs">
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Chờ đăng</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Đã đăng</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Nháp</span>
+                                    <span class="text-slate-400 hidden sm:inline">• Bấm vào ngày bất kỳ để lên lịch nhanh</span>
+                                </div>
+                            </div>
+
+                            <!-- Weekday Headers -->
+                            <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-slate-500 dark:text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800">
+                                <div>Thứ 2</div>
+                                <div>Thứ 3</div>
+                                <div>Thứ 4</div>
+                                <div>Thứ 5</div>
+                                <div>Thứ 6</div>
+                                <div>Thứ 7</div>
+                                <div class="text-rose-500">Chủ nhật</div>
+                            </div>
+
+                            <!-- Month Grid -->
+                            <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 mt-2"></div>
+                        </div>
+                    </section>
+
+                    <!-- ==================== 4. HASHTAG & CTA LIBRARY VIEW ==================== -->
+                    <section id="view-library" class="hidden space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Create New Snippet Form -->
+                            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 h-fit">
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-indigo-500"></i>
+                                    Thêm bộ Hashtag / Mẫu CTA
+                                </h2>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tên gợi nhớ</label>
+                                        <input type="text" id="snippet-title" placeholder="VD: Hashtag Reels Xu Hướng" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Phân loại</label>
+                                        <select id="snippet-type" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                            <option value="hashtag">Bộ Hashtag</option>
+                                            <option value="cta">Mẫu Kêu gọi hành động (CTA)</option>
+                                            <option value="hook">Câu Hook mở đầu</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nội dung mẫu</label>
+                                        <textarea id="snippet-content" rows="4" placeholder="#xuhuong #reelsvietnam #chiasehay..." class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                                    </div>
+                                    <button onclick="addSnippet()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs shadow-sm transition">
+                                        Lưu vào thư viện
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Snippets List -->
+                            <div id="snippets-list" class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                        </div>
+                    </section>
+
+                    <!-- ==================== 5. WEBHOOK & AUTOMATION SETTINGS VIEW ==================== -->
+                    <section id="view-channels" class="hidden space-y-6">
+                        <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-6 text-white shadow-lg">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div class="space-y-1.5">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20">
+                                        <i data-lucide="webhook" class="w-3.5 h-3.5"></i> Make.com • n8n • Zapier Webhook
+                                    </span>
+                                    <h2 class="text-xl font-bold">Kết nối Kênh Cá Nhân & Tự động hóa Webhook</h2>
+                                    <p class="text-xs text-indigo-100 max-w-2xl leading-relaxed">
+                                        Dán URL Webhook từ kịch bản Make.com, n8n hoặc Zapier của riêng bạn vào từng kênh bên dưới. Khi bạn bấm <strong>"Đăng ngay"</strong> hoặc khi bộ đếm thời gian thực chạm giờ hẹn, ứng dụng sẽ gửi trực tiếp gói dữ liệu JSON (Caption, Tiêu đề SEO, Media URL, Link đích) tới Webhook. Nếu để trống Webhook, hệ thống chạy ở chế độ <strong>Mô phỏng xuất bản cá nhân</strong>.
+                                    </p>
+                                </div>
+                                <button onclick="openAddChannelModal()" class="shrink-0 px-4 py-2.5 bg-white text-indigo-700 hover:bg-indigo-50 font-bold rounded-xl text-xs shadow-md transition flex items-center gap-2">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> Thêm kênh mới
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Channels Grid -->
+                        <div id="channels-config-list" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+                    </section>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal: Add Custom Social Channel -->
+    <div id="add-channel-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Thêm kênh mạng xã hội mới</h3>
+                <button onclick="closeAddChannelModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nền tảng</label>
+                    <select id="new-channel-platform" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+                        <option value="facebook">Facebook Reels</option>
+                        <option value="pinterest">Pinterest</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="threads">Threads</option>
+                        <option value="youtube">YouTube Shorts</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tên hiển thị kênh</label>
+                    <input type="text" id="new-channel-name" placeholder="VD: Fanpage Góc Sáng Tạo" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Webhook URL (Make.com / n8n / Zapier - Tùy chọn)</label>
+                    <input type="url" id="new-channel-webhook" placeholder="https://hook.eu2.make.com/..." class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeAddChannelModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Hủy</button>
+                <button onclick="createNewChannel()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Thêm kênh</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONSTANTS & DEFAULT DATA ====================
+        const STORAGE_KEYS = {
+            CHANNELS: 'postdakenh_solo_channels_v1',
+            POSTS: 'postdakenh_solo_posts_v1',
+            SNIPPETS: 'postdakenh_solo_snippets_v1',
+            THEME: 'postdakenh_solo_theme_v1'
+        };
+
+        const PLATFORM_META = {
+            facebook: { label: 'Facebook Reels', ratio: '9:16', color: 'bg-blue-600', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300', icon: 'facebook' },
+            pinterest: { label: 'Pinterest', ratio: '2:3', color: 'bg-rose-600', badge: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300', icon: 'pin' },
+            tiktok: { label: 'TikTok', ratio: '9:16', color: 'bg-slate-900', badge: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200', icon: 'music-2' },
+            instagram: { label: 'Instagram', ratio: '9:16', color: 'bg-pink-600', badge: 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300', icon: 'instagram' },
+            threads: { label: 'Threads', ratio: '1:1', color: 'bg-neutral-800', badge: 'bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200', icon: 'at-sign' },
+            youtube: { label: 'YouTube Shorts', ratio: '9:16', color: 'bg-red-600', badge: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300', icon: 'youtube' }
+        };
+
+        const DEFAULT_CHANNELS = [
+            { id: 'ch_fb_1', platform: 'facebook', name: 'Facebook Reels Cá Nhân', active: true, webhookUrl: '', apiToken: '' },
+            { id: 'ch_pin_1', platform: 'pinterest', name: 'Pinterest Idea & SEO', active: true, webhookUrl: '', apiToken: '' },
+            { id: 'ch_tt_1', platform: 'tiktok', name: 'TikTok Creator', active: true, webhookUrl: '', apiToken: '' },
+            { id: 'ch_ig_1', platform: 'instagram', name: 'Instagram Reels', active: true, webhookUrl: '', apiToken: '' },
+            { id: 'ch_th_1', platform: 'threads', name: 'Threads Nhật Ký', active: true, webhookUrl: '', apiToken: '' },
+            { id: 'ch_yt_1', platform: 'youtube', name: 'YouTube Shorts', active: true, webhookUrl: '', apiToken: '' }
+        ];
+
+        const DEFAULT_SNIPPETS = [
+            { id: 'sn_1', title: 'Hashtag Reels & TikTok Xu Hướng', type: 'hashtag', content: '#xuhuong #reelsvietnam #tiktokvietnam #chiasehay #meovat' },
+            { id: 'sn_2', title: 'Hashtag Pinterest SEO Quốc Tế', type: 'hashtag', content: '#minimalist #workspace #aesthetic #designideas #inspo2026' },
+            { id: 'sn_3', title: 'CTA Kêu gọi Lưu & Follow', type: 'cta', content: '👉 Lưu lại ngay để dùng khi cần và Follow kênh để xem thêm mẹo hay mỗi ngày nhé!' },
+            { id: 'sn_4', title: 'Hook 3 Giây Giữ Chân Người Xem', type: 'hook', content: 'Đừng lướt qua nếu bạn vẫn đang mất hàng giờ mỗi ngày cho việc này...' }
+        ];
+
+        const SAMPLE_MEDIA_URLS = [
+            'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?auto=format&fit=crop&w=800&q=80'
+        ];
+
+        function createInitialSamplePosts() {
+            const now = new Date();
+            const inTwoHours = new Date(now.getTime() + 2 * 3600 * 1000);
+            const tomorrowMorning = new Date(now.getTime() + 22 * 3600 * 1000);
+            const yesterday = new Date(now.getTime() - 24 * 3600 * 1000);
+
+            return [
+                {
+                    id: 'post_init_1',
+                    channels: ['ch_fb_1', 'ch_pin_1', 'ch_tt_1'],
+                    masterContent: '5 góc làm việc tối giản giúp tăng 200% sự tập trung mỗi sáng ✨ Bạn thích phong cách số mấy nhất? Bình luận bên dưới nhé!\n\n#setupgoclamviec #minimalist #workspace #xuhuong',
+                    customContent: {
+                        ch_pin_1: {
+                            title: '5 Ý Tưởng Setup Góc Làm Việc Tối Giản Chuẩn Aesthetic 2026',
+                            caption: 'Khám phá 5 cách bố trí bàn làm việc tối giản giúp không gian gọn gàng, tăng cảm hứng sáng tạo và hiệu suất mỗi ngày. #workspace #minimalistdecor #desksetup'
+                        }
+                    },
+                    mediaUrl: SAMPLE_MEDIA_URLS[0],
+                    mediaType: 'image',
+                    mediaRatio: '9:16',
+                    destinationUrl: 'https://example.com/setup-workspace',
+                    scheduledAt: toLocalDateTimeInput(inTwoHours),
+                    status: 'scheduled',
+                    createdAt: now.toISOString()
+                },
+                {
+                    id: 'post_init_2',
+                    channels: ['ch_ig_1', 'ch_yt_1', 'ch_th_1'],
+                    masterContent: 'Quy tắc 15 phút buổi tối giúp bạn kiểm soát toàn bộ lịch trình ngày hôm sau mà không bị quá tải 🚀 #quanlythoigian #nangsuat #shorts',
+                    customContent: {},
+                    mediaUrl: SAMPLE_MEDIA_URLS[2],
+                    mediaType: 'image',
+                    mediaRatio: '9:16',
+                    destinationUrl: '',
+                    scheduledAt: toLocalDateTimeInput(tomorrowMorning),
+                    status: 'scheduled',
+                    createdAt: now.toISOString()
+                },
+                {
+                    id: 'post_init_3',
+                    channels: ['ch_pin_1'],
+                    masterContent: 'Công thức pha Cold Brew cam sả mát lạnh giải nhiệt chỉ trong 3 bước đơn giản tại nhà 🍊🧊 #coldbrew #coffee #recipe',
+                    customContent: {
+                        ch_pin_1: {
+                            title: 'Cách Làm Cold Brew Cam Sả Thơm Ngon Chuẩn Quán Tại Nhà',
+                            caption: 'Hướng dẫn chi tiết tỷ lệ ủ cà phê Cold Brew kết hợp cam vàng và sả tươi thơm lừng, giải nhiệt cực đã.'
+                        }
+                    },
+                    mediaUrl: SAMPLE_MEDIA_URLS[1],
+                    mediaType: 'image',
+                    mediaRatio: '2:3',
+                    destinationUrl: 'https://example.com/cold-brew-recipe',
+                    scheduledAt: toLocalDateTimeInput(yesterday),
+                    status: 'published',
+                    publishedAt: yesterday.toISOString(),
+                    createdAt: yesterday.toISOString()
+                },
+                {
+                    id: 'post_init_4',
+                    channels: ['ch_fb_1', 'ch_tt_1'],
+                    masterContent: '[Ý tưởng nháp] Tổng hợp 3 công cụ AI giúp tự động hóa quy trình sáng tạo nội dung cá nhân...',
+                    customContent: {},
+                    mediaUrl: '',
+                    mediaType: 'image',
+                    mediaRatio: '9:16',
+                    destinationUrl: '',
+                    scheduledAt: '',
+                    status: 'draft',
+                    createdAt: now.toISOString()
+                }
+            ];
+        }
+
+        // ==================== RUNTIME STATE ====================
+        let channels = [];
+        let posts = [];
+        let snippets = [];
+
+        let queueStatusFilter = 'all';
+        let queueChannelFilter = 'all';
+        let calendarCurrentDate = new Date();
+
+        // Composer State
+        let editingPostId = null;
+        let selectedComposerChannels = ['ch_fb_1', 'ch_pin_1', 'ch_tt_1'];
+        let activeCustomChannelTab = 'ch_pin_1';
+        let activePreviewChannelId = 'ch_fb_1';
+        let composerMediaUrl = '';
+        let composerMediaType = 'image';
+        let composerMediaRatio = '9:16';
+        let composerCustomData = {};
+        let sampleMediaIndex = 0;
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+            initTheme();
+            initMobileSidebar();
+            renderAll();
+            startRealtimeScheduler();
+            lucide.createIcons();
+        });
+
+        function loadLocalData() {
+            try {
+                const rawChannels = localStorage.getItem(STORAGE_KEYS.CHANNELS);
+                const rawPosts = localStorage.getItem(STORAGE_KEYS.POSTS);
+                const rawSnippets = localStorage.getItem(STORAGE_KEYS.SNIPPETS);
+
+                channels = rawChannels ? JSON.parse(rawChannels) : DEFAULT_CHANNELS;
+                posts = rawPosts ? JSON.parse(rawPosts) : createInitialSamplePosts();
+                snippets = rawSnippets ? JSON.parse(rawSnippets) : DEFAULT_SNIPPETS;
+
+                if (!rawChannels) persistChannels();
+                if (!rawPosts) persistPosts();
+                if (!rawSnippets) persistSnippets();
+            } catch (err) {
+                console.error('Lỗi tải dữ liệu cục bộ:', err);
+                channels = DEFAULT_CHANNELS;
+                posts = createInitialSamplePosts();
+                snippets = DEFAULT_SNIPPETS;
+            }
+        }
+
+        function persistChannels() {
+            localStorage.setItem(STORAGE_KEYS.CHANNELS, JSON.stringify(channels));
+        }
+        function persistPosts() {
+            localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+        }
+        function persistSnippets() {
+            localStorage.setItem(STORAGE_KEYS.SNIPPETS, JSON.stringify(snippets));
+        }
+
+        function renderAll() {
+            updateStatsCards();
+            renderChannelFilterBar();
+            renderQueue();
+            renderComposerChannels();
+            renderSnippetPopover();
+            renderCalendar();
+            renderSnippetsLibrary();
+            renderChannelsConfig();
+            updateLivePreview();
+            lucide.createIcons();
+        }
+
+        // ==================== THEME & NAVIGATION ====================
+        function initTheme() {
+            const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                localStorage.setItem(STORAGE_KEYS.THEME, document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            });
+        }
+
+        function initMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            document.getElementById('open-sidebar-btn').addEventListener('click', () => sidebar.classList.remove('-translate-x-full'));
+            document.getElementById('close-sidebar-btn').addEventListener('click', () => sidebar.classList.add('-translate-x-full'));
+        }
+
+        function switchTab(tabName) {
+            const views = ['dashboard', 'composer', 'calendar', 'library', 'channels'];
+            const titles = {
+                dashboard: ['Tổng quan & Hàng đợi', 'Theo dõi tiến độ xuất bản và quản lý hàng đợi bài đăng'],
+                composer: ['Trình soạn thảo Đa kênh', 'Tùy chỉnh nội dung chuẩn từng nền tảng & tối ưu bằng AI Gemini'],
+                calendar: ['Lịch xuất bản (Content Calendar)', 'Quản lý lịch đăng trực quan theo tháng và lên lịch nhanh'],
+                library: ['Thư viện Hashtag & Mẫu CTA', 'Lưu trữ bộ hashtag, hook và CTA để chèn nhanh 1 chạm'],
+                channels: ['Webhook & Tự động hóa', 'Cấu hình URL Webhook Make.com / n8n / Zapier cho từng kênh cá nhân']
+            };
+
+            views.forEach(v => {
+                const section = document.getElementById(`view-${v}`);
+                if (section) section.classList.toggle('hidden', v !== tabName);
+            });
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const isActive = btn.dataset.nav === tabName;
+                btn.className = isActive
+                    ? 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                    : 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors';
+            });
+
+            document.getElementById('page-title').textContent = titles[tabName][0];
+            document.getElementById('page-subtitle').textContent = titles[tabName][1];
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+
+            if (tabName === 'calendar') renderCalendar();
+            if (tabName === 'composer') {
+                renderComposerChannels();
+                updateLivePreview();
+            }
+            lucide.createIcons();
+        }
+
+        function openComposer(datePreset = null) {
+            resetComposer();
+            if (datePreset) {
+                document.getElementById('post-schedule-time').value = `${datePreset}T09:00`;
+            }
+            switchTab('composer');
+        }
+
+        // ==================== 1. DASHBOARD & QUEUE ====================
+        function updateStatsCards() {
+            document.getElementById('stat-scheduled').textContent = posts.filter(p => p.status === 'scheduled').length;
+            document.getElementById('stat-published').textContent = posts.filter(p => p.status === 'published').length;
+            document.getElementById('stat-drafts').textContent = posts.filter(p => p.status === 'draft').length;
+            document.getElementById('stat-channels').textContent = channels.filter(c => c.active).length;
+        }
+
+        function setQueueStatusFilter(status) {
+            queueStatusFilter = status;
+            document.querySelectorAll('.status-tab').forEach(btn => {
+                const active = btn.dataset.statusFilter === status;
+                btn.className = active
+                    ? 'status-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition'
+                    : 'status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+            });
+            renderQueue();
+        }
+
+        function setQueueChannelFilter(channelId) {
+            queueChannelFilter = channelId;
+            renderChannelFilterBar();
+            renderQueue();
+        }
+
+        function renderChannelFilterBar() {
+            const container = document.getElementById('channel-filter-bar');
+            let html = `
+                <button onclick="setQueueChannelFilter('all')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition ${queueChannelFilter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
+                    Tất cả kênh (${posts.length})
+                </button>
+            `;
+            channels.forEach(ch => {
+                const meta = PLATFORM_META[ch.platform] || PLATFORM_META.facebook;
+                const count = posts.filter(p => p.channels.includes(ch.id)).length;
+                const selected = queueChannelFilter === ch.id;
+                html += `
+                    <button onclick="setQueueChannelFilter('${ch.id}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition ${selected ? 'bg-indigo-600 text-white font-semibold' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
+                        <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
+                        <span>${escapeHtml(ch.name)}</span>
+                        <span class="opacity-75">(${count})</span>
+                    </button>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderQueue() {
+            const container = document.getElementById('posts-queue-list');
+            const keyword = (document.getElementById('queue-search')?.value || '').toLowerCase().trim();
+
+            const filtered = posts.filter(post => {
+                const matchStatus = queueStatusFilter === 'all' || post.status === queueStatusFilter;
+                const matchChannel = queueChannelFilter === 'all' || post.channels.includes(queueChannelFilter);
+                const matchKeyword = !keyword || post.masterContent.toLowerCase().includes(keyword);
+                return matchStatus && matchChannel && matchKeyword;
+            }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-white">Không tìm thấy bài viết nào</h3>
+                        <p class="text-xs text-slate-500 max-w-sm mx-auto">Thử thay đổi bộ lọc trạng thái/kênh hoặc tạo bài viết đa kênh mới.</p>
+                        <button onclick="openComposer()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Soạn bài đăng mới
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(post => {
+                const statusBadge = getStatusBadgeHTML(post.status);
+                const channelTags = post.channels.map(chId => {
+                    const ch = channels.find(c => c.id === chId);
+                    if (!ch) return '';
+                    const meta = PLATFORM_META[ch.platform] || PLATFORM_META.facebook;
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium ${meta.badge}">
+                        <i data-lucide="${meta.icon}" class="w-3 h-3"></i> ${escapeHtml(ch.name)}
+                    </span>`;
+                }).join('');
+
+                const timeText = post.scheduledAt ? formatDisplayDateTime(post.scheduledAt) : 'Chưa đặt lịch';
+                const mediaThumb = post.mediaUrl
+                    ? (post.mediaType === 'video'
+                        ? `<div class="w-20 h-24 rounded-xl bg-slate-900 flex items-center justify-center text-white shrink-0 relative overflow-hidden border border-slate-200 dark:border-slate-700"><i data-lucide="play-circle" class="w-7 h-7 opacity-85"></i><span class="absolute bottom-1 right-1 text-[9px] bg-black/75 px-1 rounded">VIDEO</span></div>`
+                        : `<img src="${escapeHtml(post.mediaUrl)}" onerror="this.src='https://placehold.co/160x200/e2e8f0/64748b?text=Media'" class="w-20 h-24 object-cover rounded-xl shrink-0 border border-slate-200 dark:border-slate-700" alt="Media">`)
+                    : `<div class="w-20 h-24 rounded-xl bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 shrink-0 border border-slate-200/60 dark:border-slate-700"><i data-lucide="file-text" class="w-5 h-5 mb-1"></i><span class="text-[10px]">Văn bản</span></div>`;
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm hover:border-indigo-300 dark:hover:border-indigo-700 transition flex flex-col sm:flex-row gap-4 justify-between">
+                        <div class="flex gap-3.5 min-w-0">
+                            ${mediaThumb}
+                            <div class="space-y-2 min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    ${statusBadge}
+                                    <span class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
+                                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${timeText}
+                                    </span>
+                                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-semibold">${post.mediaRatio || '9:16'}</span>
+                                    ${Object.keys(post.customContent || {}).length > 0 ? '<span class="text-[10px] px-2 py-0.5 rounded bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 font-semibold">Có tùy chỉnh SEO riêng</span>' : ''}
+                                </div>
+                                <p class="text-sm text-slate-800 dark:text-slate-200 line-clamp-2 leading-relaxed whitespace-pre-line">${escapeHtml(post.masterContent)}</p>
+                                <div class="flex flex-wrap gap-1.5 pt-0.5">${channelTags}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex sm:flex-col items-center sm:items-end justify-end gap-1.5 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100 dark:border-slate-800">
+                            ${post.status !== 'published' ? `
+                                <button onclick="publishPostNow('${post.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 flex items-center gap-1 transition">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5"></i> Đăng ngay
+                                </button>
+                            ` : ''}
+                            <div class="flex items-center gap-1">
+                                <button onclick="editPost('${post.id}')" title="Sửa bài" class="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="duplicatePost('${post.id}')" title="Nhân bản" class="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="confirmDeletePost('${post.id}')" title="Xóa bài" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function getStatusBadgeHTML(status) {
+            const badges = {
+                scheduled: '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Chờ đăng</span>',
+                published: '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã đăng</span>',
+                draft: '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Bản nháp</span>',
+                failed: '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Lỗi Webhook</span>'
+            };
+            return badges[status] || badges.draft;
+        }
+
+        // ==================== 2. MULTI-CHANNEL COMPOSER & AI ====================
+        function renderComposerChannels() {
+            const container = document.getElementById('composer-channel-selector');
+            const activeChannels = channels.filter(c => c.active);
+
+            if (activeChannels.length === 0) {
+                container.innerHTML = `<p class="text-xs text-rose-500">Bạn đang tắt tất cả kênh. Vui lòng bật kênh trong mục <strong>Webhook & Tự động hóa</strong>.</p>`;
+                return;
+            }
+
+            container.innerHTML = activeChannels.map(ch => {
+                const meta = PLATFORM_META[ch.platform] || PLATFORM_META.facebook;
+                const selected = selectedComposerChannels.includes(ch.id);
+                return `
+                    <button type="button" onclick="toggleComposerChannel('${ch.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-2 transition ${selected ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-500 shadow-sm' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}">
+                        <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+                        <span>${escapeHtml(ch.name)}</span>
+                        ${selected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-indigo-600"></i>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            if (selectedComposerChannels.length > 0 && !selectedComposerChannels.includes(activePreviewChannelId)) {
+                activePreviewChannelId = selectedComposerChannels[0];
+            }
+            if (selectedComposerChannels.length > 0 && !selectedComposerChannels.includes(activeCustomChannelTab)) {
+                activeCustomChannelTab = selectedComposerChannels[0];
+            }
+
+            renderCustomChannelEditor();
+            renderPreviewPlatformTabs();
+            lucide.createIcons();
+        }
+
+        function selectAllActiveChannels() {
+            selectedComposerChannels = channels.filter(c => c.active).map(c => c.id);
+            renderComposerChannels();
+            updateLivePreview();
+        }
+
+        function toggleComposerChannel(channelId) {
+            if (selectedComposerChannels.includes(channelId)) {
+                if (selectedComposerChannels.length === 1) {
+                    showToast('Cần chọn ít nhất 1 kênh để xuất bản.', 'warning');
+                    return;
+                }
+                selectedComposerChannels = selectedComposerChannels.filter(id => id !== channelId);
+            } else {
+                selectedComposerChannels.push(channelId);
+            }
+            renderComposerChannels();
+            updateLivePreview();
+        }
+
+        function handleMasterContentChange() {
+            const text = document.getElementById('post-master-content').value;
+            document.getElementById('char-counter').textContent = `${text.length} ký tự`;
+            updateLivePreview();
+        }
+
+        function toggleCustomChannelEditor() {
+            const enabled = document.getElementById('enable-custom-per-channel').checked;
+            document.getElementById('custom-channel-editor-body').classList.toggle('hidden', !enabled);
+            if (enabled) renderCustomChannelEditor();
+            updateLivePreview();
+        }
+
+        function renderCustomChannelEditor() {
+            const tabsContainer = document.getElementById('custom-channel-tabs');
+            const fieldsContainer = document.getElementById('custom-channel-fields');
+            if (selectedComposerChannels.length === 0) return;
+
+            tabsContainer.innerHTML = selectedComposerChannels.map(chId => {
+                const ch = channels.find(c => c.id === chId);
+                if (!ch) return '';
+                const meta = PLATFORM_META[ch.platform] || PLATFORM_META.facebook;
+                const active = activeCustomChannelTab === chId;
+                return `
+                    <button type="button" onclick="selectCustomChannelTab('${chId}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${active ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                        <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i> ${escapeHtml(ch.name)}
+                    </button>
+                `;
+            }).join('');
+
+            const currentCh = channels.find(c => c.id === activeCustomChannelTab);
+            if (!currentCh) return;
+
+            const savedData = composerCustomData[currentCh.id] || { title: '', caption: '' };
+            const needsTitle = ['pinterest', 'youtube', 'facebook'].includes(currentCh.platform);
+            const titleLabel = currentCh.platform === 'pinterest'
+                ? 'Tiêu đề Pin chuẩn SEO (Pinterest)'
+                : (currentCh.platform === 'youtube' ? 'Tiêu đề Video YouTube Shorts' : 'Tiêu đề / Mô tả nổi bật (Tùy chọn)');
+
+            fieldsContainer.innerHTML = `
+                ${needsTitle ? `
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${titleLabel}</label>
+                        <input type="text" value="${escapeHtml(savedData.title || '')}" oninput="updateCustomChannelField('${currentCh.id}', 'title', this.value)" placeholder="Nhập tiêu đề chứa từ khóa tìm kiếm..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                ` : ''}
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Caption riêng cho ${escapeHtml(currentCh.name)} (Để trống sẽ dùng nội dung chính)</label>
+                    <textarea rows="3" oninput="updateCustomChannelField('${currentCh.id}', 'caption', this.value)" placeholder="Tối ưu độ dài, hook và hashtag riêng cho ${escapeHtml(currentCh.name)}..." class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(savedData.caption || '')}</textarea>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function selectCustomChannelTab(chId) {
+            activeCustomChannelTab = chId;
+            activePreviewChannelId = chId;
+            renderCustomChannelEditor();
+            renderPreviewPlatformTabs();
+            updateLivePreview();
+        }
+
+        function updateCustomChannelField(chId, field, value) {
+            if (!composerCustomData[chId]) composerCustomData[chId] = { title: '', caption: '' };
+            composerCustomData[chId][field] = value;
+            updateLivePreview();
+        }
+
+        function setMediaRatio(ratio) {
+            composerMediaRatio = ratio;
+            document.querySelectorAll('.ratio-btn').forEach(btn => {
+                const active = btn.dataset.ratio === ratio;
+                btn.className = active
+                    ? 'ratio-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300'
+                    : 'ratio-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+            });
+            updateLivePreview();
+        }
+
+        function handleMediaFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            composerMediaType = file.type.startsWith('video/') ? 'video' : 'image';
+            composerMediaUrl = URL.createObjectURL(file);
+            document.getElementById('media-url-input').value = '';
+            updateLivePreview();
+            showToast(`Đã tải lên ${composerMediaType === 'video' ? 'video' : 'hình ảnh'} xem trước!`, 'success');
+        }
+
+        function handleMediaUrlChange() {
+            const url = document.getElementById('media-url-input').value.trim();
+            composerMediaUrl = url;
+            composerMediaType = /\.(mp4|mov|webm|m4v)(\?.*)?$/i.test(url) ? 'video' : 'image';
+            updateLivePreview();
+        }
+
+        function applySampleMedia() {
+            const url = SAMPLE_MEDIA_URLS[sampleMediaIndex % SAMPLE_MEDIA_URLS.length];
+            sampleMediaIndex++;
+            document.getElementById('media-url-input').value = url;
+            handleMediaUrlChange();
+            showToast('Đã chèn ảnh mẫu chất lượng cao!', 'info');
+        }
+
+        // ==================== LIVE MOBILE PREVIEW ====================
+        function renderPreviewPlatformTabs() {
+            const container = document.getElementById('preview-platform-tabs');
+            container.innerHTML = selectedComposerChannels.map(chId => {
+                const ch = channels.find(c => c.id === chId);
+                if (!ch) return '';
+                const meta = PLATFORM_META[ch.platform] || PLATFORM_META.facebook;
+                const active = activePreviewChannelId === chId;
+                return `
+                    <button type="button" onclick="setPreviewChannel('${chId}')" title="${escapeHtml(ch.name)}" class="p-1.5 rounded-md transition ${active ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}">
+                        <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function setPreviewChannel(chId) {
+            activePreviewChannelId = chId;
+            // Auto switch aspect ratio hint to match Pinterest 2:3 vs Reels 9:16
+            const ch = channels.find(c => c.id === chId);
+            if (ch && ch.platform === 'pinterest' && composerMediaRatio === '9:16') {
+                setMediaRatio('2:3');
+            } else if (ch && ['facebook', 'tiktok', 'instagram', 'youtube'].includes(ch.platform) && composerMediaRatio === '2:3') {
+                setMediaRatio('9:16');
+            }
+            renderPreviewPlatformTabs();
+            updateLivePreview();
+        }
+
+        function updateLivePreview() {
+            const screen = document.getElementById('live-preview-screen');
+            const ch = channels.find(c => c.id === activePreviewChannelId) || channels[0];
+            if (!ch) return;
+
+            const masterText = document.getElementById('post-master-content')?.value || 'Nội dung bài viết và hashtag của bạn sẽ hiển thị trực quan trên màn hình điện thoại tại đây...';
+            const useCustom = document.getElementById('enable-custom-per-channel')?.checked;
+            const customEntry = useCustom ? (composerCustomData[ch.id] || {}) : {};
+            const finalCaption = (customEntry.caption && customEntry.caption.trim()) ? customEntry.caption : masterText;
+            const customTitle = (customEntry.title && customEntry.title.trim()) ? customEntry.title : 'Tiêu đề Pin chuẩn SEO của bạn';
+            const destUrl = document.getElementById('post-destination-url')?.value || '';
+
+            const aspectClass = composerMediaRatio === '1:1' ? 'aspect-square' : (composerMediaRatio === '2:3' ? 'aspect-[2/3]' : 'aspect-[9/16]');
+
+            const mediaElement = composerMediaUrl
+                ? (composerMediaType === 'video'
+                    ? `<video src="${escapeHtml(composerMediaUrl)}" class="w-full h-full object-cover" muted loop autoplay playsinline></video>`
+                    : `<img src="${escapeHtml(composerMediaUrl)}" onerror="this.src='https://placehold.co/400x600/1e293b/94a3b8?text=Media+Preview'" class="w-full h-full object-cover" alt="Preview">`)
+                : `<div class="w-full h-full bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900 flex flex-col items-center justify-center p-6 text-center text-slate-400">
+                    <i data-lucide="smartphone" class="w-10 h-10 mb-2 opacity-50"></i>
+                    <span class="text-xs font-medium">Khung hiển thị ${PLATFORM_META[ch.platform]?.label}</span>
+                    <span class="text-[11px] opacity-75 mt-0.5">Tỷ lệ ${composerMediaRatio}</span>
+                   </div>`;
+
+            if (ch.platform === 'pinterest') {
+                screen.innerHTML = `
+                    <div class="bg-white text-slate-900 min-h-[490px] flex flex-col">
+                        <div class="relative ${aspectClass} max-h-[320px] w-full overflow-hidden bg-slate-100">
+                            ${mediaElement}
+                            <span class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold shadow">Lưu</span>
+                        </div>
+                        <div class="p-4 space-y-2 flex-1">
+                            <div class="flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-[10px] font-bold">P</div>
+                                <span class="text-xs font-semibold text-slate-700">${escapeHtml(ch.name)}</span>
+                            </div>
+                            <h4 class="text-sm font-bold leading-snug text-slate-900">${escapeHtml(customTitle)}</h4>
+                            <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${escapeHtml(finalCaption)}</p>
+                            ${destUrl ? `<div class="pt-1 text-[11px] text-indigo-600 font-medium truncate">🔗 ${escapeHtml(destUrl)}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            } else if (ch.platform === 'threads') {
+                screen.innerHTML = `
+                    <div class="bg-white text-slate-900 min-h-[490px] p-4 flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                                <span class="text-xs font-extrabold tracking-tight">Threads</span>
+                                <i data-lucide="at-sign" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex gap-2.5">
+                                <div class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                                    ${escapeHtml(ch.name.charAt(0).toUpperCase())}
+                                </div>
+                                <div class="space-y-2 flex-1 min-w-0">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900">${escapeHtml(ch.name)}</span>
+                                        <span class="text-[10px] text-slate-400">Vừa xong</span>
+                                    </div>
+                                    <p class="text-xs text-slate-800 whitespace-pre-line leading-relaxed">${escapeHtml(finalCaption)}</p>
+                                    ${composerMediaUrl ? `<div class="rounded-xl overflow-hidden max-h-52 border border-slate-200">${mediaElement}</div>` : ''}
+                                    <div class="flex items-center gap-4 pt-1 text-slate-600">
+                                        <i data-lucide="heart" class="w-4 h-4"></i>
+                                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                        <i data-lucide="repeat-2" class="w-4 h-4"></i>
+                                        <i data-lucide="send" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-[10px] text-center text-slate-400 pt-2 border-t border-slate-100">Xem trước giao diện Threads Mobile</div>
+                    </div>
+                `;
+            } else {
+                // Vertical Video Layout: Facebook Reels, TikTok, Instagram Reels, YouTube Shorts
+                screen.innerHTML = `
+                    <div class="relative flex-1 min-h-[490px] flex flex-col justify-between overflow-hidden bg-black">
+                        <div class="absolute inset-0">${mediaElement}</div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/40"></div>
+
+                        <div class="relative z-10 p-3.5 flex items-center justify-between text-white">
+                            <span class="text-xs font-bold tracking-wide">${PLATFORM_META[ch.platform]?.label || 'Reels'}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-medium">${composerMediaRatio}</span>
+                        </div>
+
+                        <div class="relative z-10 p-4 flex items-end justify-between gap-3">
+                            <div class="space-y-2 flex-1 min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold border border-white/40 shrink-0">
+                                        ${escapeHtml(ch.name.charAt(0).toUpperCase())}
+                                    </div>
+                                    <span class="text-xs font-bold text-white truncate">${escapeHtml(ch.name)}</span>
+                                    <span class="px-2 py-0.5 rounded border border-white/50 text-[10px] font-semibold shrink-0">Theo dõi</span>
+                                </div>
+                                <p class="text-xs text-white/95 line-clamp-4 leading-relaxed whitespace-pre-line">${escapeHtml(finalCaption)}</p>
+                                ${destUrl ? `<div class="inline-block px-2.5 py-1 rounded-lg bg-white/20 backdrop-blur-sm text-[10px] font-semibold text-white truncate max-w-full">🔗 Xem liên kết đính kèm</div>` : ''}
+                            </div>
+
+                            <div class="flex flex-col items-center gap-3.5 text-white/90 pb-1 shrink-0">
+                                <div class="flex flex-col items-center"><i data-lucide="heart" class="w-5 h-5"></i><span class="text-[10px]">2.4K</span></div>
+                                <div class="flex flex-col items-center"><i data-lucide="message-circle" class="w-5 h-5"></i><span class="text-[10px]">128</span></div>
+                                <div class="flex flex-col items-center"><i data-lucide="share-2" class="w-5 h-5"></i><span class="text-[10px]">Chia sẻ</span></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        // ==================== GEMINI AI INTEGRATION ====================
+        async function optimizeWithGeminiAI() {
+            const rawIdea = document.getElementById('post-master-content').value.trim();
+            if (!rawIdea) {
+                showToast('Hãy nhập ý tưởng hoặc nội dung nháp trước khi gọi AI Gemini!', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('ai-optimize-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>AI đang sáng tạo...</span>`;
+            lucide.createIcons();
+
+            const targetPlatforms = selectedComposerChannels.map(id => {
+                const c = channels.find(ch => ch.id === id);
+                return c ? `${c.name} (${PLATFORM_META[c.platform]?.label})` : '';
+            }).filter(Boolean).join(', ');
+
+            const prompt = `Bạn là chuyên gia sáng tạo nội dung ngắn (Reels/TikTok/Shorts) và SEO Pinterest tại Việt Nam.
+Hãy tối ưu hóa ý tưởng sau cho các kênh: ${targetPlatforms}.
+Ý tưởng gốc: "${rawIdea}"
+
+Yêu cầu trả về JSON chuẩn xác:
+- optimizedMasterCaption: Bắt đầu bằng 1 câu Hook 3 giây đầu cực kỳ thu hút, nội dung chia đoạn dễ đọc, có CTA kêu gọi bình luận/lưu bài và 4-5 hashtag tiếng Việt liên quan.
+- pinterestTitle: Tiêu đề Pin chuẩn SEO dưới 80 ký tự chứa từ khóa người dùng hay tìm kiếm.
+- pinterestDescription: Mô tả chi tiết giàu từ khóa SEO tự nhiên cho Pinterest kèm hashtag.
+- shortReelsCaption: Caption ngắn gọn, súc tích, bắt trend cho Facebook Reels / TikTok / YouTube Shorts kèm hashtag.`;
+
+            try {
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                optimizedMasterCaption: { type: "STRING" },
+                                pinterestTitle: { type: "STRING" },
+                                pinterestDescription: { type: "STRING" },
+                                shortReelsCaption: { type: "STRING" }
+                            },
+                            required: ["optimizedMasterCaption", "pinterestTitle", "pinterestDescription", "shortReelsCaption"]
+                        }
+                    }
+                };
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error('Không nhận được dữ liệu từ AI');
+
+                const aiData = JSON.parse(jsonText);
+
+                document.getElementById('post-master-content').value = aiData.optimizedMasterCaption;
+                handleMasterContentChange();
+
+                // Auto enable and fill per-channel SEO customizations
+                document.getElementById('enable-custom-per-channel').checked = true;
+                document.getElementById('custom-channel-editor-body').classList.remove('hidden');
+
+                selectedComposerChannels.forEach(chId => {
+                    const ch = channels.find(c => c.id === chId);
+                    if (!ch) return;
+                    if (ch.platform === 'pinterest') {
+                        composerCustomData[chId] = {
+                            title: aiData.pinterestTitle,
+                            caption: aiData.pinterestDescription
+                        };
+                    } else if (['facebook', 'tiktok', 'instagram', 'youtube'].includes(ch.platform)) {
+                        composerCustomData[chId] = {
+                            title: aiData.pinterestTitle,
+                            caption: aiData.shortReelsCaption
+                        };
+                    }
+                });
+
+                renderCustomChannelEditor();
+                updateLivePreview();
+                showToast('AI Gemini đã tạo Hook, tối ưu Caption & tiêu đề SEO từng kênh!', 'success');
+            } catch (error) {
+                console.error('Gemini AI Error:', error);
+                showToast('Không thể kết nối AI Gemini lúc này. Vui lòng thử lại.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status === 429 && i < retries - 1) {
+                        await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                        continue;
+                    }
+                    throw new Error(`HTTP ${res.status}`);
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        // ==================== SAVE, EDIT, DUPLICATE & PUBLISH ====================
+        async function saveComposerPost(actionType) {
+            const masterContent = document.getElementById('post-master-content').value.trim();
+            if (!masterContent) {
+                showToast('Vui lòng nhập nội dung bài viết!', 'warning');
+                return;
+            }
+            if (selectedComposerChannels.length === 0) {
+                showToast('Vui lòng chọn ít nhất 1 kênh xuất bản!', 'warning');
+                return;
+            }
+
+            const scheduledAt = document.getElementById('post-schedule-time').value;
+            const destinationUrl = document.getElementById('post-destination-url').value.trim();
+            const useCustom = document.getElementById('enable-custom-per-channel').checked;
+
+            if (actionType === 'scheduled' && !scheduledAt) {
+                showToast('Vui lòng chọn ngày và giờ hẹn đăng!', 'warning');
+                return;
+            }
+
+            const postObj = {
+                id: editingPostId || `post_${Date.now()}`,
+                channels: [...selectedComposerChannels],
+                masterContent,
+                customContent: useCustom ? JSON.parse(JSON.stringify(composerCustomData)) : {},
+                mediaUrl: composerMediaUrl,
+                mediaType: composerMediaType,
+                mediaRatio: composerMediaRatio,
+                destinationUrl,
+                scheduledAt: actionType === 'publish_now' ? toLocalDateTimeInput(new Date()) : scheduledAt,
+                status: actionType === 'publish_now' ? 'scheduled' : actionType,
+                createdAt: new Date().toISOString()
+            };
+
+            if (editingPostId) {
+                const idx = posts.findIndex(p => p.id === editingPostId);
+                if (idx !== -1) posts[idx] = postObj;
+            } else {
+                posts.unshift(postObj);
+            }
+
+            persistPosts();
+
+            if (actionType === 'publish_now') {
+                await triggerWebhookPublish(postObj);
+            } else {
+                showToast(actionType === 'draft' ? 'Đã lưu bài viết vào Bản nháp!' : 'Đã lên lịch xuất bản thành công!', 'success');
+            }
+
+            resetComposer();
+            renderAll();
+            switchTab('dashboard');
+        }
+
+        function editPost(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            editingPostId = post.id;
+            selectedComposerChannels = [...post.channels];
+            composerMediaUrl = post.mediaUrl || '';
+            composerMediaType = post.mediaType || 'image';
+            composerMediaRatio = post.mediaRatio || '9:16';
+            composerCustomData = JSON.parse(JSON.stringify(post.customContent || {}));
+
+            document.getElementById('composer-heading').textContent = 'Chỉnh sửa bài đăng';
+            document.getElementById('post-master-content').value = post.masterContent;
+            document.getElementById('post-schedule-time').value = post.scheduledAt || '';
+            document.getElementById('post-destination-url').value = post.destinationUrl || '';
+            document.getElementById('media-url-input').value = post.mediaUrl && !post.mediaUrl.startsWith('blob:') ? post.mediaUrl : '';
+
+            const hasCustom = Object.keys(composerCustomData).length > 0;
+            document.getElementById('enable-custom-per-channel').checked = hasCustom;
+            document.getElementById('custom-channel-editor-body').classList.toggle('hidden', !hasCustom);
+
+            setMediaRatio(composerMediaRatio);
+            handleMasterContentChange();
+            renderComposerChannels();
+            updateLivePreview();
+            switchTab('composer');
+        }
+
+        function duplicatePost(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            const cloned = {
+                ...JSON.parse(JSON.stringify(post)),
+                id: `post_${Date.now()}`,
+                masterContent: `[Bản sao] ${post.masterContent}`,
+                status: 'draft',
+                createdAt: new Date().toISOString()
+            };
+            posts.unshift(cloned);
+            persistPosts();
+            renderAll();
+            showToast('Đã nhân bản bài viết vào mục Bản nháp!', 'success');
+        }
+
+        function confirmDeletePost(postId) {
+            openConfirmDialog(
+                'Xóa bài viết',
+                'Bạn có chắc chắn muốn xóa bài viết này khỏi hệ thống không?',
+                () => {
+                    posts = posts.filter(p => p.id !== postId);
+                    persistPosts();
+                    renderAll();
+                    showToast('Đã xóa bài viết.', 'info');
+                }
+            );
+        }
+
+        function resetComposer() {
+            editingPostId = null;
+            composerMediaUrl = '';
+            composerMediaType = 'image';
+            composerMediaRatio = '9:16';
+            composerCustomData = {};
+
+            document.getElementById('composer-heading').textContent = 'Soạn bài đăng đa kênh';
+            document.getElementById('post-master-content').value = '';
+            document.getElementById('post-schedule-time').value = '';
+            document.getElementById('post-destination-url').value = '';
+            document.getElementById('media-url-input').value = '';
+            document.getElementById('media-file-input').value = '';
+            document.getElementById('enable-custom-per-channel').checked = false;
+            document.getElementById('custom-channel-editor-body').classList.add('hidden');
+            setMediaRatio('9:16');
+            handleMasterContentChange();
+            renderComposerChannels();
+        }
+
+        async function publishPostNow(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            await triggerWebhookPublish(post);
+            renderAll();
+        }
+
+        async function triggerWebhookPublish(post) {
+            let hasError = false;
+            let sentWebhooks = 0;
+
+            for (const chId of post.channels) {
+                const ch = channels.find(c => c.id === chId);
+                if (!ch) continue;
+
+                const custom = post.customContent?.[chId] || {};
+                const payload = {
+                    event: 'publish_post',
+                    source: 'PostDakenh_Personal',
+                    postId: post.id,
+                    channelId: ch.id,
+                    channelName: ch.name,
+                    platform: ch.platform,
+                    title: custom.title || '',
+                    caption: (custom.caption && custom.caption.trim()) ? custom.caption : post.masterContent,
+                    mediaUrl: post.mediaUrl && !post.mediaUrl.startsWith('blob:') ? post.mediaUrl : '',
+                    mediaType: post.mediaType,
+                    mediaRatio: post.mediaRatio,
+                    destinationUrl: post.destinationUrl || '',
+                    publishedAt: new Date().toISOString()
+                };
+
+                if (ch.webhookUrl && ch.webhookUrl.trim().startsWith('http')) {
+                    try {
+                        const headers = { 'Content-Type': 'application/json' };
+                        if (ch.apiToken) headers['Authorization'] = `Bearer ${ch.apiToken}`;
+
+                        const res = await fetch(ch.webhookUrl.trim(), {
+                            method: 'POST',
+                            headers,
+                            body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        sentWebhooks++;
+                    } catch (err) {
+                        console.error(`Lỗi Webhook kênh ${ch.name}:`, err);
+                        hasError = true;
+                    }
+                }
+            }
+
+            post.status = hasError ? 'failed' : 'published';
+            post.publishedAt = new Date().toISOString();
+            persistPosts();
+
+            if (hasError) {
+                showToast('Gửi Webhook thất bại ở một số kênh. Vui lòng kiểm tra lại URL Webhook!', 'error');
+            } else if (sentWebhooks > 0) {
+                showToast(`Đã gửi dữ liệu thành công tới ${sentWebhooks} Webhook!`, 'success');
+            } else {
+                showToast('Đã xuất bản bài viết thành công (Chế độ cá nhân cục bộ)!', 'success');
+            }
+        }
+
+        // ==================== REAL-TIME SCHEDULER ====================
+        function startRealtimeScheduler() {
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('live-clock').textContent = now.toLocaleTimeString('vi-VN');
+
+                posts.forEach(post => {
+                    if (post.status === 'scheduled' && post.scheduledAt) {
+                        const scheduledDate = new Date(post.scheduledAt);
+                        if (!isNaN(scheduledDate.getTime()) && scheduledDate <= now) {
+                            post.status = 'publishing';
+                            triggerWebhookPublish(post).then(() => renderAll());
+                        }
+                    }
+                });
+            }, 1000);
+        }
+
+        // ==================== 3. CONTENT CALENDAR ====================
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const label = document.getElementById('calendar-month-label');
+            const year = calendarCurrentDate.getFullYear();
+            const month = calendarCurrentDate.getMonth();
+
+            const monthNames = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+            label.textContent = `${monthNames[month]}, ${year}`;
+
+            const firstDay = new Date(year, month, 1);
+            let startOffset = firstDay.getDay() - 1;
+            if (startOffset < 0) startOffset = 6;
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayStr = toLocalDateInput(new Date());
+
+            let cells = '';
+            for (let i = 0; i < startOffset; i++) {
+                cells += `<div class="min-h-[95px] rounded-xl bg-slate-50/60 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/50"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = dateStr === todayStr;
+
+                const dayPosts = posts.filter(p => p.scheduledAt && p.scheduledAt.startsWith(dateStr));
+                const pills = dayPosts.map(p => {
+                    const colorClass = p.status === 'published'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        : (p.status === 'draft' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300');
+                    const timePart = p.scheduledAt.split('T')[1]?.slice(0, 5) || '';
+                    return `
+                        <button onclick="event.stopPropagation(); editPost('${p.id}')" class="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate ${colorClass} hover:opacity-80 transition block">
+                            ${timePart ? `<strong>${timePart}</strong> ` : ''}${escapeHtml(p.masterContent)}
+                        </button>
+                    `;
+                }).join('');
+
+                cells += `
+                    <div onclick="openComposer('${dateStr}')" class="cursor-pointer min-h-[95px] p-1.5 rounded-xl border ${isToday ? 'border-indigo-500 bg-indigo-50/30 dark:bg-indigo-950/20' : 'border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900'} flex flex-col justify-between group hover:border-indigo-400 transition">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold ${isToday ? 'w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center' : 'text-slate-600 dark:text-slate-300'}">${day}</span>
+                            <span class="opacity-0 group-hover:opacity-100 p-0.5 rounded bg-indigo-100 dark:bg-indigo-900 text-indigo-600 transition">
+                                <i data-lucide="plus" class="w-3 h-3"></i>
+                            </span>
+                        </div>
+                        <div class="space-y-1 overflow-y-auto max-h-[65px]">
+                            ${pills}
+                        </div>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = cells;
+            lucide.createIcons();
+        }
+
+        function changeCalendarMonth(delta) {
+            calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function resetCalendarToday() {
+            calendarCurrentDate = new Date();
+            renderCalendar();
+        }
+
+        // ==================== 4. HASHTAG & CTA LIBRARY ====================
+        function renderSnippetsLibrary() {
+            const container = document.getElementById('snippets-list');
+            const badges = {
+                hashtag: '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Bộ Hashtag</span>',
+                cta: '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Mẫu CTA</span>',
+                hook: '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">Câu Hook</span>'
+            };
+
+            container.innerHTML = snippets.map(sn => `
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            ${badges[sn.type] || badges.hashtag}
+                            <button onclick="deleteSnippet('${sn.id}')" class="text-slate-400 hover:text-rose-500 p-1 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(sn.title)}</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl leading-relaxed">${escapeHtml(sn.content)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button onclick="copySnippetToClipboard('${sn.id}')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Sao chép
+                        </button>
+                        <button onclick="useSnippetInComposer('${sn.id}')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 transition flex items-center justify-center gap-1">
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Chèn vào bài
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addSnippet() {
+            const title = document.getElementById('snippet-title').value.trim();
+            const type = document.getElementById('snippet-type').value;
+            const content = document.getElementById('snippet-content').value.trim();
+
+            if (!title || !content) {
+                showToast('Vui lòng nhập tên gợi nhớ và nội dung mẫu!', 'warning');
+                return;
+            }
+
+            snippets.unshift({ id: `sn_${Date.now()}`, title, type, content });
+            persistSnippets();
+            document.getElementById('snippet-title').value = '';
+            document.getElementById('snippet-content').value = '';
+            renderSnippetsLibrary();
+            renderSnippetPopover();
+            showToast('Đã lưu mẫu mới vào thư viện!', 'success');
+        }
+
+        function deleteSnippet(id) {
+            snippets = snippets.filter(s => s.id !== id);
+            persistSnippets();
+            renderSnippetsLibrary();
+            renderSnippetPopover();
+            showToast('Đã xóa mẫu khỏi thư viện.', 'info');
+        }
+
+        function copySnippetToClipboard(id) {
+            const sn = snippets.find(s => s.id === id);
+            if (!sn) return;
+            const temp = document.createElement('textarea');
+            temp.value = sn.content;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Đã sao chép vào bộ nhớ tạm!', 'success');
+        }
+
+        function useSnippetInComposer(id) {
+            const sn = snippets.find(s => s.id === id);
+            if (!sn) return;
+            switchTab('composer');
+            const box = document.getElementById('post-master-content');
+            box.value = box.value ? `${box.value}\n\n${sn.content}` : sn.content;
+            handleMasterContentChange();
+            showToast(`Đã chèn "${sn.title}" vào trình soạn thảo!`, 'success');
+        }
+
+        function renderSnippetPopover() {
+            const pop = document.getElementById('snippet-popover');
+            pop.innerHTML = snippets.map(sn => `
+                <button type="button" onclick="insertSnippetDirectly('${sn.id}')" class="w-full text-left p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(sn.title)}</div>
+                    <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(sn.content)}</div>
+                </button>
+            `).join('');
+        }
+
+        function toggleSnippetPopover() {
+            document.getElementById('snippet-popover').classList.toggle('hidden');
+        }
+
+        function insertSnippetDirectly(id) {
+            const sn = snippets.find(s => s.id === id);
+            if (!sn) return;
+            const box = document.getElementById('post-master-content');
+            box.value = box.value ? `${box.value}\n${sn.content}` : sn.content;
+            handleMasterContentChange();
+            document.getElementById('snippet-popover').classList.add('hidden');
+            showToast(`Đã chèn "${sn.title}"`, 'success');
+        }
+
+        // ==================== 5. WEBHOOK & CHANNELS CONFIG ====================
+        function renderChannelsConfig() {
+            const container = document.getElementById('channels-config-list');
+            container.innerHTML = channels.map(ch => {
+                const meta = PLATFORM_META[ch.platform] || PLATFORM_META.facebook;
+                return `
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl ${meta.color} text-white flex items-center justify-center shadow-sm">
+                                    <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(ch.name)}</h3>
+                                    <span class="text-xs text-slate-500">${meta.label} • Tỷ lệ chuẩn ${meta.ratio}</span>
+                                </div>
+                            </div>
+                            <label class="inline-flex items-center cursor-pointer gap-2">
+                                <input type="checkbox" ${ch.active ? 'checked' : ''} onchange="toggleChannelActive('${ch.id}', this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-xs font-semibold ${ch.active ? 'text-emerald-600' : 'text-slate-400'}">${ch.active ? 'Đang bật' : 'Tạm tắt'}</span>
+                            </label>
+                        </div>
+
+                        <div class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Webhook URL (Make.com / n8n / Zapier)</label>
+                                <input type="url" value="${escapeHtml(ch.webhookUrl || '')}" onchange="updateChannelField('${ch.id}', 'webhookUrl', this.value)" placeholder="https://hook.eu2.make.com/xxxxxxxx..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">API Token / Bearer Secret cá nhân (Tùy chọn)</label>
+                                <input type="password" value="${escapeHtml(ch.apiToken || '')}" onchange="updateChannelField('${ch.id}', 'apiToken', this.value)" placeholder="Nhập mã xác thực nếu kịch bản Webhook yêu cầu..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <button onclick="testChannelWebhook('${ch.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 flex items-center gap-1.5 transition">
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i> Test Webhook
+                            </button>
+                            <button onclick="deleteChannel('${ch.id}')" class="text-xs text-slate-400 hover:text-rose-500 font-medium transition">Xóa kênh</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function toggleChannelActive(id, active) {
+            const ch = channels.find(c => c.id === id);
+            if (!ch) return;
+            ch.active = active;
+            persistChannels();
+            updateStatsCards();
+            renderChannelsConfig();
+            showToast(`Đã ${active ? 'bật' : 'tắt'} kênh ${ch.name}`, 'info');
+        }
+
+        function updateChannelField(id, field, value) {
+            const ch = channels.find(c => c.id === id);
+            if (!ch) return;
+            ch[field] = value.trim();
+            persistChannels();
+            showToast('Đã lưu cấu hình Webhook!', 'success');
+        }
+
+        async function testChannelWebhook(id) {
+            const ch = channels.find(c => c.id === id);
+            if (!ch) return;
+            if (!ch.webhookUrl) {
+                showToast('Vui lòng dán URL Webhook vào ô phía trên trước khi Test!', 'warning');
+                return;
+            }
+
+            showToast('Đang gửi payload JSON mẫu tới Webhook...', 'info');
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (ch.apiToken) headers['Authorization'] = `Bearer ${ch.apiToken}`;
+
+                const samplePayload = {
+                    event: 'test_webhook',
+                    source: 'PostDakenh_Personal',
+                    channelId: ch.id,
+                    channelName: ch.name,
+                    platform: ch.platform,
+                    title: 'Tiêu đề bài viết mẫu từ PostDakenh Cá Nhân',
+                    caption: 'Đây là gói tin JSON kiểm tra kết nối tự động hóa thành công! #postdakenh #automation',
+                    mediaUrl: SAMPLE_MEDIA_URLS[0],
+                    mediaType: 'image',
+                    destinationUrl: 'https://example.com',
+                    timestamp: new Date().toISOString()
+                };
+
+                const res = await fetch(ch.webhookUrl, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify(samplePayload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                showToast(`Test Webhook "${ch.name}" thành công! Kiểm tra dữ liệu trên Make/n8n.`, 'success');
+            } catch (err) {
+                showToast(`Lỗi kết nối Webhook: ${err.message}. Hãy kiểm tra URL hoặc cấu hình CORS.`, 'error');
+            }
+        }
+
+        function openAddChannelModal() {
+            document.getElementById('add-channel-modal').classList.remove('hidden');
+            document.getElementById('add-channel-modal').classList.add('flex');
+        }
+        function closeAddChannelModal() {
+            document.getElementById('add-channel-modal').classList.add('hidden');
+            document.getElementById('add-channel-modal').classList.remove('flex');
+        }
+        function createNewChannel() {
+            const platform = document.getElementById('new-channel-platform').value;
+            const name = document.getElementById('new-channel-name').value.trim();
+            const webhookUrl = document.getElementById('new-channel-webhook').value.trim();
+
+            if (!name) {
+                showToast('Vui lòng nhập tên hiển thị cho kênh!', 'warning');
+                return;
+            }
+
+            channels.push({
+                id: `ch_${Date.now()}`,
+                platform,
+                name,
+                active: true,
+                webhookUrl,
+                apiToken: ''
+            });
+            persistChannels();
+            document.getElementById('new-channel-name').value = '';
+            document.getElementById('new-channel-webhook').value = '';
+            closeAddChannelModal();
+            renderAll();
+            showToast(`Đã thêm kênh "${name}"!`, 'success');
+        }
+
+        function deleteChannel(id) {
+            openConfirmDialog('Xóa kênh kết nối', 'Bạn có chắc muốn xóa kênh này khỏi danh sách cá nhân?', () => {
+                channels = channels.filter(c => c.id !== id);
+                selectedComposerChannels = selectedComposerChannels.filter(cId => cId !== id);
+                persistChannels();
+                renderAll();
+                showToast('Đã xóa kênh.', 'info');
+            });
+        }
+
+        // ==================== JSON BACKUP EXPORT / IMPORT ====================
+        function exportBackupJSON() {
+            const backup = {
+                app: 'PostDakenh_Personal',
+                version: '1.0',
+                exportedAt: new Date().toISOString(),
+                channels,
+                posts,
+                snippets
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `postdakenh-backup-${toLocalDateInput(new Date())}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất tệp sao lưu JSON thành công!', 'success');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.channels) && Array.isArray(data.posts)) {
+                        channels = data.channels;
+                        posts = data.posts;
+                        if (Array.isArray(data.snippets)) snippets = data.snippets;
+                        persistChannels();
+                        persistPosts();
+                        persistSnippets();
+                        renderAll();
+                        showToast('Đã khôi phục toàn bộ dữ liệu từ file JSON!', 'success');
+                    } else {
+                        throw new Error('Cấu trúc file JSON không hợp lệ.');
+                    }
+                } catch (err) {
+                    showToast('Lỗi nhập file JSON sao lưu!', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ==================== UI HELPERS ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const bgColors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white dark:bg-slate-700'
+            };
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+
+            const el = document.createElement('div');
+            el.className = `${bgColors[type]} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            el.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function openConfirmDialog(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => { close(); onConfirm(); };
+            cancelBtn.onclick = close;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function toLocalDateTimeInput(date) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
+        function toLocalDateInput(date) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+
+        function formatDisplayDateTime(dtStr) {
+            if (!dtStr) return '';
+            const d = new Date(dtStr);
+            if (isNaN(d.getTime())) return dtStr;
+            return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
